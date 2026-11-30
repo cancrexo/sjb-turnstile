@@ -62,6 +62,20 @@ La lista de la pestaña muestra 20 intentos por página. Cambiar de página o de
 
 ---
 
+## Desactivar en caso de emergencia
+
+Si Cloudflare no responde, la comprobación del token falla y nadie puede iniciar sesión, ni siquiera el administrador.
+
+Para apagar Turnstile sin FTP ni desactivar el plugin, añade esta línea en `wp-config.php`, antes de «That's all, stop editing»:
+
+```php
+define( 'SJB_TURNSTILE_DISABLE', true );
+```
+
+Ningún formulario muestra ni exige Turnstile, y la pantalla de ajustes avisa de que está desactivado. Quita la línea cuando Cloudflare vuelva a responder.
+
+---
+
 ## Licencia
 
 GPL v2 o posterior.

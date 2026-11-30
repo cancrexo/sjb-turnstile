@@ -184,9 +184,20 @@ class SJB_Turnstile {
     }
 
     /**
-     * El formulario tiene el interruptor encendido.
+     * La constante SJB_TURNSTILE_DISABLE de wp-config.php apaga Turnstile.
+     */
+    private static function is_disabled_by_constant(): bool {
+        return defined( 'SJB_TURNSTILE_DISABLE' ) && SJB_TURNSTILE_DISABLE;
+    }
+
+    /**
+     * El formulario tiene el interruptor encendido. Falso si SJB_TURNSTILE_DISABLE está activa.
      */
     private function is_form_enabled( string $form ): bool {
+        if ( self::is_disabled_by_constant() ) {
+            return false;
+        }
+
         $options = $this->options();
 
         return isset( $options[ $form ] ) && '1' === $options[ $form ];
@@ -988,6 +999,12 @@ class SJB_Turnstile {
         <div class="wrap">
             <h1>SJB Turnstile</h1>
 
+            <?php if ( self::is_disabled_by_constant() ) : ?>
+                <div class="notice notice-error inline">
+                    <p><?php esc_html_e( 'Turnstile está desactivado por la constante SJB_TURNSTILE_DISABLE de wp-config.php. Ningún formulario lo muestra ni lo exige.', 'sjb-turnstile' ); ?></p>
+                </div>
+            <?php endif; ?>
+
             <nav class="nav-tab-wrapper" aria-label="<?php esc_attr_e( 'Secciones de SJB Turnstile', 'sjb-turnstile' ); ?>">
                 <?php foreach ( $tabs as $slug => $label ) : ?>
                     <a href="<?php echo esc_url( $base . '&tab=' . $slug ); ?>" class="nav-tab<?php echo $slug === $tab ? ' nav-tab-active' : ''; ?>">
@@ -1025,12 +1042,12 @@ class SJB_Turnstile {
                             </th>
                             <td>
                                 <input
-                                    type="text"
+                                    type="password"
                                     class="regular-text"
                                     id="sjb-turnstile-secret-key"
                                     name="secret_key"
                                     value="<?php echo esc_attr( $options['secret_key'] ); ?>"
-                                    autocomplete="off"
+                                    autocomplete="new-password"
                                 >
                                 <p class="description">
                                     <?php esc_html_e( 'Las dos claves salen del widget Turnstile en el panel de Cloudflare. El modo (Managed, invisible, etc.) se elige allí, al crear el widget.', 'sjb-turnstile' ); ?>

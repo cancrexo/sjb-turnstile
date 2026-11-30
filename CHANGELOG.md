@@ -5,6 +5,8 @@ Los cambios notables de SJB Turnstile. La versión del plugin es la de la cabece
 ## 1.0.1 — 2026-11-30
 
 - Corregido: el envío del enlace de restablecimiento de contraseña desde **Usuarios** (enlace individual y acción en lote) ya no lo bloquea Turnstile. Las peticiones con sesión iniciada no pasan por la verificación.
+- La secret key se muestra oculta (campo de contraseña) y el navegador no la autorrellena.
+- La constante **SJB_TURNSTILE_DISABLE** en wp-config.php desactiva Turnstile en todos los formularios, para emergencias.
 - La tabla de intentos se pagina de 20 en 20 por AJAX, sin recargar la pantalla, con aviso de espera, números, anterior, siguiente y selector de 20, 50 o 100.
 - Pestañas: Visualización (dónde se muestra el widget) y Configuración (intentos). La antigua Info abre Configuración.
 - Botón **Probar** en Cloudflare: muestra el widget y comprueba las claves sin guardarlas.
