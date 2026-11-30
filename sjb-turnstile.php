@@ -3,7 +3,7 @@
  * Plugin Name: SJB Turnstile
  * Plugin URI: https://www.sjbdixital.es
  * Description: Cloudflare Turnstile en el login, el registro, la recuperación de contraseña y los comentarios.
- * Version: 1.0.0
+ * Version: 1.0.1
  * Author: Daniel "Cancrexo" Prol
  * Author URI: https://www.sjbdixital.es
  * Requires at least: 6.0
@@ -34,10 +34,10 @@ class SJB_Turnstile {
     private const AJAX_ACTION = 'sjb_turnstile';
 
     /** @var string */
-    public const VERSION = '1.0.0';
+    public const VERSION = '1.0.1';
 
     /** Fecha del commit de esta versión. */
-    private const RELEASED_ON = '20/10/2026';
+    private const RELEASED_ON = '30/11/2026';
 
     /** @var string */
     private const OPTION = 'sjb_turnstile';
@@ -348,13 +348,18 @@ class SJB_Turnstile {
     }
 
     /**
-     * Recuperación de contraseña.
+     * Recuperación de contraseña. Las peticiones con sesión iniciada
+     * (envío de enlaces desde el administrador) no pasan por Turnstile.
      *
      * @param WP_Error $errors    Errores acumulados. Se modifican por referencia de objeto.
      * @param mixed    $user_data Usuario encontrado, o false.
      */
     public function guard_lostpassword( WP_Error $errors, $user_data ): void {
         unset( $user_data );
+
+        if ( is_user_logged_in() ) {
+            return;
+        }
 
         if ( $this->blocks( 'lostpassword' ) ) {
             $errors->add( 'sjb_turnstile', $this->failure_message() );

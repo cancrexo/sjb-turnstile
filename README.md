@@ -2,7 +2,7 @@
 
 Cloudflare Turnstile en el login, el registro, la recuperación de contraseña y los comentarios de WordPress.
 
-Versión actual: **1.0.0**
+Versión actual: **1.0.1**
 
 Autor: Daniel "Cancrexo" Prol · [cancrexo@gmail.com](mailto:cancrexo@gmail.com)
 
