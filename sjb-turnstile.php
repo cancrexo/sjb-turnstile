@@ -51,6 +51,12 @@ class SJB_Turnstile {
     /** Intentos por página en la pestaña Configuración. */
     private const LOG_LIMIT = 20;
 
+    /** Días que se conservan los intentos. */
+    private const LOG_RETENTION_DAYS = 90;
+
+    /** Evento diario de WP-Cron. */
+    private const PURGE_HOOK = 'sjb_turnstile_purge_log';
+
     /** @var self|null */
     protected static $instance = null;
 
@@ -73,9 +79,11 @@ class SJB_Turnstile {
     }
 
     /**
-     * Borra los ajustes. La tabla de intentos solo cae si el interruptor está encendido.
+     * Borra los ajustes y quita la limpieza programada. La tabla de intentos solo cae si el interruptor está encendido.
      */
     public static function uninstall(): void {
+        wp_clear_scheduled_hook( self::PURGE_HOOK );
+
         $stored = get_option( self::OPTION, array() );
         if ( is_array( $stored ) && isset( $stored['drop_log'] ) && '1' === (string) $stored['drop_log'] ) {
             global $wpdb;
@@ -108,6 +116,7 @@ class SJB_Turnstile {
         add_filter( 'preprocess_comment', array( $this, 'guard_comment' ) );
 
         add_action( 'init', array( $this, 'maybe_install' ) );
+        add_action( self::PURGE_HOOK, array( $this, 'purge_old_logs' ) );
         add_action( 'admin_menu', array( $this, 'add_admin_menu' ) );
         add_action( 'admin_enqueue_scripts', array( $this, 'enqueue_admin_assets' ) );
         add_action( 'wp_ajax_' . self::AJAX_ACTION, array( $this, 'ajax' ) );
@@ -521,14 +530,41 @@ class SJB_Turnstile {
     }
 
     /**
-     * En instalaciones ya activas, crea la tabla la primera vez que falta.
+     * En instalaciones ya activas, crea la tabla la primera vez que falta
+     * y programa la limpieza diaria del registro, sin reactivar el plugin.
      */
     public function maybe_install(): void {
+        if ( ! wp_next_scheduled( self::PURGE_HOOK ) ) {
+            wp_schedule_event( time(), 'daily', self::PURGE_HOOK );
+        }
+
         if ( '1' === get_option( self::DB_OPTION, '' ) ) {
             return;
         }
 
         self::create_table();
+    }
+
+    /**
+     * Borra los intentos de más de LOG_RETENTION_DAYS días.
+     * También con el registro apagado, por si quedaron filas antiguas.
+     */
+    public function purge_old_logs(): void {
+        if ( '1' !== get_option( self::DB_OPTION, '' ) ) {
+            return;
+        }
+
+        global $wpdb;
+
+        $cutoff = wp_date( 'Y-m-d H:i:s', time() - self::LOG_RETENTION_DAYS * DAY_IN_SECONDS );
+        $table  = self::log_table();
+
+        $wpdb->query(
+            $wpdb->prepare(
+                "DELETE FROM `{$table}` WHERE created_at < %s",
+                $cutoff
+            )
+        );
     }
 
     /**
@@ -1113,7 +1149,19 @@ class SJB_Turnstile {
                                     <input type="checkbox" id="sjb-turnstile-log" name="log" value="1" <?php checked( $options['log'], '1' ); ?>>
                                     <span class="sjb-switch-track" aria-hidden="true"></span>
                                 </span>
-                                <p class="description"><?php esc_html_e( 'Guarda fecha y hora, IP, resultado y página de cada comprobación.', 'sjb-turnstile' ); ?></p>
+                                <p class="description">
+                                    <?php
+                                    esc_html_e( 'Guarda fecha y hora, IP, resultado y página de cada comprobación.', 'sjb-turnstile' );
+                                    echo ' ';
+                                    echo esc_html(
+                                        sprintf(
+                                            /* translators: %d: días que se conservan los intentos. */
+                                            __( 'Los intentos de más de %d días se borran solos cada día.', 'sjb-turnstile' ),
+                                            self::LOG_RETENTION_DAYS
+                                        )
+                                    );
+                                    ?>
+                                </p>
                             </td>
                         </tr>
                         <tr>

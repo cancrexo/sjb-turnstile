@@ -2,6 +2,10 @@
 
 Los cambios notables de SJB Turnstile. La versión del plugin es la de la cabecera (`1.0.1`).
 
+## Sin publicar
+
+- Los intentos de más de 90 días se borran solos una vez al día.
+
 ## 1.0.1 — 2026-11-30
 
 - Corregido: el envío del enlace de restablecimiento de contraseña desde **Usuarios** (enlace individual y acción en lote) ya no lo bloquea Turnstile. Las peticiones con sesión iniciada no pasan por la verificación.

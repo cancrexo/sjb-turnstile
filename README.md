@@ -54,6 +54,8 @@ Si un interruptor está apagado, esa pantalla no muestra el widget ni exige el t
 
 En **Configuración**, el interruptor **Registrar intentos** sale apagado. Encendido, cada comprobación guarda fecha y hora, IP, resultado (`ok` o `fail`) y página.
 
+Una vez al día (WP-Cron) se borran los intentos de más de 90 días, aunque el registro esté apagado. La tarea programada se quita al desinstalar.
+
 - **Exportar** descarga un JSON con todos los registros.
 - **Vaciar registros** borra las filas y deja la tabla creada. Pide confirmación.
 - **Borrar la tabla al desinstalar** sale apagado. Encendido, al desinstalar el plugin se elimina la tabla. Las claves y el resto de ajustes se borran siempre.
