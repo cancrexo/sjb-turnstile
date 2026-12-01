@@ -5,6 +5,7 @@ Los cambios notables de SJB Turnstile. La versión del plugin es la de la cabece
 ## Sin publicar
 
 - Los intentos de más de 90 días se borran solos una vez al día.
+- Pestaña Extras con un interruptor, encendido por defecto, que bloquea el inicio de sesión por XML-RPC.
 
 ## 1.0.1 — 2026-11-30
 

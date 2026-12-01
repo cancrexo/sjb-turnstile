@@ -57,6 +57,9 @@ class SJB_Turnstile {
     /** Evento diario de WP-Cron. */
     private const PURGE_HOOK = 'sjb_turnstile_purge_log';
 
+    /** Prioridad del filtro xmlrpc_enabled, alta para ganar a otros plugins. */
+    private const XMLRPC_PRIORITY = 999;
+
     /** @var self|null */
     protected static $instance = null;
 
@@ -111,6 +114,12 @@ class SJB_Turnstile {
         add_filter( 'comment_form_submit_field', array( $this, 'filter_comment_submit_field' ), 10, 2 );
 
         add_filter( 'authenticate', array( $this, 'guard_login' ), 100, 3 );
+
+        // Con el interruptor de Extras encendido, se cierra el inicio de sesión por XML-RPC porque no pasa por Turnstile.
+        if ( '1' === $this->options()['xmlrpc'] ) {
+            add_filter( 'xmlrpc_enabled', '__return_false', self::XMLRPC_PRIORITY );
+        }
+
         add_filter( 'registration_errors', array( $this, 'guard_registration' ), 10, 3 );
         add_action( 'lostpassword_post', array( $this, 'guard_lostpassword' ), 10, 2 );
         add_filter( 'preprocess_comment', array( $this, 'guard_comment' ) );
@@ -177,6 +186,7 @@ class SJB_Turnstile {
             $options[ $form ] = ( isset( $stored[ $form ] ) && '0' === (string) $stored[ $form ] ) ? '0' : '1';
         }
 
+        $options['xmlrpc']   = ( isset( $stored['xmlrpc'] ) && '0' === (string) $stored['xmlrpc'] ) ? '0' : '1';
         $options['log']      = ( isset( $stored['log'] ) && '1' === (string) $stored['log'] ) ? '1' : '0';
         $options['drop_log'] = ( isset( $stored['drop_log'] ) && '1' === (string) $stored['drop_log'] ) ? '1' : '0';
 
@@ -824,6 +834,17 @@ class SJB_Turnstile {
             );
         }
 
+        if ( 'save_extras' === $task ) {
+            $options['xmlrpc'] = ( isset( $_POST['xmlrpc'] ) && '1' === (string) wp_unslash( $_POST['xmlrpc'] ) ) ? '1' : '0';
+            update_option( self::OPTION, $options );
+            wp_send_json_success(
+                array(
+                    'message' => __( 'Extras guardados.', 'sjb-turnstile' ),
+                    'level'   => 'success',
+                )
+            );
+        }
+
         if ( 'export_log' === $task ) {
             global $wpdb;
 
@@ -1007,7 +1028,7 @@ class SJB_Turnstile {
     }
 
     /**
-     * Pantalla de ajustes: Cloudflare, Visualización, Configuración y Acerca de.
+     * Pantalla de ajustes: Cloudflare, Visualización, Configuración, Extras y Acerca de.
      */
     public function render_admin_page(): void {
         if ( ! current_user_can( 'manage_options' ) ) {
@@ -1018,6 +1039,7 @@ class SJB_Turnstile {
             'cloudflare'    => __( 'Cloudflare', 'sjb-turnstile' ),
             'visualizacion' => __( 'Visualización', 'sjb-turnstile' ),
             'configuracion' => __( 'Configuración', 'sjb-turnstile' ),
+            'extras'        => __( 'Extras', 'sjb-turnstile' ),
             'acerca-de'     => __( 'Acerca de', 'sjb-turnstile' ),
         );
         $tab  = isset( $_GET['tab'] ) ? sanitize_key( wp_unslash( $_GET['tab'] ) ) : 'cloudflare';
@@ -1217,6 +1239,32 @@ class SJB_Turnstile {
                         <?php echo esc_html( $log['total_label'] ); ?>
                     </p>
                 </div>
+            <?php elseif ( 'extras' === $tab ) : ?>
+                <form method="post" action="#" class="sjb-turnstile-form" data-task="save_extras">
+                    <table class="form-table" role="presentation">
+                        <tr>
+                            <th scope="row">
+                                <label for="sjb-turnstile-xmlrpc"><?php esc_html_e( 'Bloquear el inicio de sesión por XML-RPC', 'sjb-turnstile' ); ?></label>
+                            </th>
+                            <td>
+                                <span class="sjb-switch">
+                                    <input
+                                        type="checkbox"
+                                        id="sjb-turnstile-xmlrpc"
+                                        name="xmlrpc"
+                                        value="1"
+                                        <?php checked( $options['xmlrpc'], '1' ); ?>
+                                    >
+                                    <span class="sjb-switch-track" aria-hidden="true"></span>
+                                </span>
+                                <p class="description">
+                                    <?php esc_html_e( 'xmlrpc.php permite probar contraseñas sin pasar por Turnstile. Apágalo solo si el sitio necesita XML-RPC con usuario (Jetpack, la app móvil de WordPress). Los pingbacks siguen funcionando.', 'sjb-turnstile' ); ?>
+                                </p>
+                            </td>
+                        </tr>
+                    </table>
+                    <?php $this->render_save_button(); ?>
+                </form>
             <?php else : ?>
                 <table class="form-table" role="presentation">
                     <tr>

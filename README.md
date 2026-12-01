@@ -35,6 +35,7 @@ Los formularios se guardan por AJAX, sin recargar la página. El resultado sale 
 | Cloudflare | Site key y secret key. Sin las dos, Turnstile no se aplica. **Probar** muestra el widget y comprueba las claves sin guardarlas. |
 | Visualización | Un interruptor por formulario: login, registro, recuperar contraseña y comentarios. Salen encendidos. |
 | Configuración | Registro de intentos, borrar la tabla al desinstalar, exportar y vaciar. |
+| Extras | Bloquear el inicio de sesión por XML-RPC. Sale encendido. |
 | Acerca de | Autor, versión y fecha. |
 
 El modo del widget (Managed, invisible, etc.) se elige en el panel de Cloudflare, al crear el widget. El hostname de la página tiene que estar autorizado en ese widget.
@@ -62,6 +63,10 @@ Una vez al día (WP-Cron) se borran los intentos de más de 90 días, aunque el 
 
 La lista de la pestaña muestra 20 intentos por página. Cambiar de página o de tamaño (20, 50 o 100) pide los datos por AJAX, sin recargar la pantalla, y muestra «Espera, por favor…». El JSON de exportar incluye todos.
 
+### Extras
+
+Con el interruptor encendido (sale encendido por defecto) se desactiva el inicio de sesión por XML-RPC (`xmlrpc.php`), porque ese camino no pasa por Turnstile. Los pingbacks siguen funcionando. Hay que apagarlo si el sitio usa Jetpack o la app móvil de WordPress. No depende de las claves, del interruptor del login ni de la constante de emergencia.
+
 ---
 
 ## Desactivar en caso de emergencia
@@ -74,7 +79,7 @@ Para apagar Turnstile sin FTP ni desactivar el plugin, añade esta línea en `wp
 define( 'SJB_TURNSTILE_DISABLE', true );
 ```
 
-Ningún formulario muestra ni exige Turnstile, y la pantalla de ajustes avisa de que está desactivado. Quita la línea cuando Cloudflare vuelva a responder.
+Ningún formulario muestra ni exige Turnstile, y la pantalla de ajustes avisa de que está desactivado. La constante no afecta al bloqueo de XML-RPC, que se controla en Extras. Quita la línea cuando Cloudflare vuelva a responder.
 
 ---
 
